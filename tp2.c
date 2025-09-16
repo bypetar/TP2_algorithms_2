@@ -21,7 +21,7 @@ struct list_iter {
     list_t* list;
     node_t* curr;
 };
-node_t *new_node(int valor){
+node_t *new_node(void *valor){
     node_t *node = malloc(sizeof(node_t));
     if(!node) return NULL;
     node->value = valor;
@@ -39,12 +39,11 @@ list_t *list_new(){
 }
 
 size_t list_length(const list_t *list){
-    if(!list) return NULL;
-    return lista->size;
+    return list->size;
 }
 
 bool list_is_empty(const list_t *list){
-    if(!list) return NULL;
+    if(!list) return false;
     if(list->size == 0){
         return true;
     }
@@ -52,9 +51,9 @@ bool list_is_empty(const list_t *list){
 }
 
 bool list_insert_head(list_t *list, void *value){
-    if(!list) return NULL;
-    if(!value) return NULL;
-    node_t nodo = new_node(value);
+    if(!list) return false;
+    if(!value) return false;
+    node_t *nodo = new_node(value);
     if(list->size == 0){
         list->head = nodo;
         list->tail = nodo;
@@ -68,14 +67,14 @@ bool list_insert_head(list_t *list, void *value){
 }
 
 bool list_insert_tail(list_t *list, void *value){
-    if(!list) return NULL;
-    if(!value) return NULL;
-    node_t nodo = new_node(value);
+    if(!list) return false;
+    if(!value) return false;
+    node_t *nodo = new_node(value);
     if(list->size == 0){
         list->head = nodo;
         list->tail = nodo;
     }
-    list->tail>next = nodo;
+    list->tail->next = nodo;
     list->tail = nodo;
     if(list->tail == nodo){
         return true;
@@ -101,7 +100,7 @@ void *list_pop_head(list_t *list){
     if(!list || list->size == 0){
         return NULL;
     }
-    void aux = list->head->value;
+    void *aux = list->head->value;
     if(list->size == 1){
         free(list->head);
         list->head = NULL;
@@ -120,7 +119,7 @@ void *list_pop_tail(list_t *list){
     if(!list || list->size == 0){
         return NULL;
     }
-    void aux = list->tail->value;
+    void *aux = list->tail->value;
     if(list->size == 1){
         free(list->tail);
         list->head = NULL;
@@ -194,29 +193,94 @@ bool list_iter_backward(list_iter_t *iter){
 }
 
 void *list_iter_peek_current(const list_iter_t *iter){
-    return NULL;
+    if(!iter || !iter->list || !iter->curr->value){
+        return NULL;
+    }
+    return iter->curr->value;
 }
 
 bool list_iter_at_last(const list_iter_t *iter){
+    if(!iter || !iter->list) return false;
+    if(iter->list->size == 0) return true;
+    if(iter->curr == iter->list->tail) return true;
     return false;
 }
 
 bool list_iter_at_first(const list_iter_t *iter){
+    
+    if(!iter || !iter->list) return false;
+    if(iter->list->size == 0) return true;
+    if(iter->curr == iter->list->head) return true;
     return false;
 }
 
 void list_iter_destroy(list_iter_t *iter){
+    if(!iter) return;
+    free(iter);
     return;
 }
 
 bool list_iter_insert_after(list_iter_t *iter, void *value){
+    if(!iter->list || !iter || !iter->curr || !value) return false;
+    node_t *new_element = new_node(value);
+    if(iter->list->tail == iter->curr){
+        iter->curr->next = new_element;
+        iter->list->tail = new_element;
+        new_element->prev = iter->curr;
+        iter->list->size--;
+        if(iter->curr->next == new_element){
+            return true;
+        }
+    }
+    node_t *aux = iter->curr->next;
+    iter->curr->next = new_element;
+    aux->prev = new_element;
+    new_element->prev = iter->curr;
+    new_element->next = aux;
+    if(iter->curr->next == new_element){
+        iter->list->size--;
+        return true;
+    } 
     return false;
 }
 
 bool list_iter_insert_before(list_iter_t *iter, void *value){
+    if(!iter->list || !iter || !iter->curr || !value) return false;
+    node_t *new_element = new_node(value);
+    if(iter->list->head == iter->curr){
+        iter->curr->prev = new_element;
+        iter->list->head = new_element;
+        new_element->next = iter->curr;
+        iter->list->size++;
+        if(iter->curr->prev == new_element){
+            return true;
+        }
+    }
+    node_t *aux = iter->curr->prev;
+    iter->curr->prev = new_element;
+    aux->next = new_element;
+    new_element->next = iter->curr;
+    new_element->prev = aux;
+    if(iter->curr->prev == new_element){
+        iter->list->size++;
+        return true;
+    } 
     return false;
 }
 
 void *list_iter_delete(list_iter_t *iter){
-    return NULL;
+    if(!iter->list || !iter || !iter->curr || iter->list->size == 0) return NULL;
+    void *valor = iter->curr->value;
+    if(iter->curr->next != NULL){
+        node_t *aux = iter->curr;
+        iter->curr->prev->next = iter->curr->next;
+        iter->curr->next->prev = iter->curr->next;
+        iter->curr = iter->curr->next;
+        free(aux);
+        return NULL;
+    }        
+    node_t *aux = iter->curr;
+    iter->curr = iter->curr->prev;
+    free(aux);
+    return valor;
 }
